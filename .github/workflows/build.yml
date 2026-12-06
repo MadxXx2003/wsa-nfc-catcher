@@ -24,37 +24,9 @@ jobs:
       - name: Install Android NDK
         run: sdkmanager --install "ndk;27.2.12479018"
 
-      - name: Compile Zygisk library
-        shell: bash
+      - name: Build and verify Magisk ZIP
         run: |
-          set -euo pipefail
-          NDK="$ANDROID_HOME/ndk/27.2.12479018"
-          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          mkdir -p dist/module/zygisk
-          "$TOOLCHAIN/clang++" \
-            --target=x86_64-linux-android24 \
-            -std=c++20 -O2 -fPIC -shared \
-            -fvisibility=hidden -fno-exceptions -fno-rtti \
-            -Wall -Wextra -Werror \
-            -I module/jni \
-            module/jni/main.cpp \
-            -llog \
-            -Wl,--no-undefined \
-            -Wl,-soname,x86_64.so \
-            -o dist/module/zygisk/x86_64.so
-
-      - name: Assemble Magisk module ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp module/module.prop module/sepolicy.rule module/action.sh dist/module/
-          chmod 0755 dist/module/action.sh
-          cp README.md dist/module/README.md
-          cd dist/module
-          zip -r -9 ../wsa-nfc-catcher.zip module.prop sepolicy.rule action.sh README.md zygisk
-          cd ../..
-          "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -h dist/module/zygisk/x86_64.so
-          unzip -t dist/wsa-nfc-catcher.zip
+          make package verify NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
 
       - name: Upload Magisk module
         uses: actions/upload-artifact@v4
