@@ -32,11 +32,13 @@ Run the **Build Magisk module** workflow manually or push a version tag. Downloa
 
 1. Install the ZIP in Magisk and ensure Zygisk is enabled.
 2. Reboot WSA so Zygisk loads the module into Zygote.
-3. Arm interception:
+3. Arm interception either from the Magisk module's **Action** button or directly:
 
    ```sh
    touch /data/local/tmp/wsa-nfc-catcher.arm
    ```
+
+   The module's `sepolicy.rule` grants Zygote read-only access to this marker. The Magisk Action button toggles the same marker.
 
 4. Restart NFC's process:
 
@@ -51,7 +53,7 @@ Run the **Build Magisk module** workflow manually or push a version tag. Downloa
    pidof com.android.nfc
    ```
 
-6. Attach the device-side `lldb-server` to that PID and connect host LLDB. Set breakpoints before continuing the child.
+6. Attach the device-side `lldb-server` to that PID immediately and connect host LLDB. The process is stopped before specialization, so ActivityManager may time out if it remains stopped too long. Set breakpoints before continuing the child.
 7. Disarm after the investigation:
 
    ```sh
