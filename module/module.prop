@@ -1,6 +1,6 @@
 id=wsa-nfc-catcher
 name=WSA NFC Catcher
-version=0.2.0
-versionCode=2
+version=0.3.0
+versionCode=3
 author=MadxXx2003
-description=Automatically stops every com.android.nfc launch before app specialization for LLDB debugging.
+description=Automatically stops com.android.nfc after its NFC JNI library is mapped for LLDB debugging.
