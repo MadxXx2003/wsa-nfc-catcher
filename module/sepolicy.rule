@@ -1,0 +1,3 @@
+# Allow the pre-specialization Zygote child to read the opt-in arm marker.
+allow zygote shell_data_file:dir { getattr search };
+allow zygote shell_data_file:file { getattr open read };
