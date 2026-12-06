@@ -20,6 +20,7 @@ $(LIB): module/jni/main.cpp module/jni/zygisk.hpp
 	"$(CXX)" \
 		--target=x86_64-linux-android$(ANDROID_API) \
 		-std=c++20 -O2 -fPIC -shared \
+		-static-libstdc++ \
 		-fvisibility=hidden -fno-exceptions -fno-rtti \
 		-Wall -Wextra -Werror \
 		-I module/jni \
