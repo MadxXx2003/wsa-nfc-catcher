@@ -1,6 +1,6 @@
-id=wsa-nfc-catcher
-name=WSA NFC Catcher
-version=0.3.0
-versionCode=3
+id=wsa-nfc-override
+name=WSA NFC Partial Init Mode Override
+version=0.1.0
+versionCode=1
 author=MadxXx2003
-description=Automatically stops com.android.nfc after its NFC JNI library is mapped for LLDB debugging.
+description=Changes the NFC JNI partial initialization default from mode 1 to mode 2 in the com.android.nfc process.
