@@ -30,13 +30,12 @@ $(LIB): module/jni/main.cpp module/jni/zygisk.hpp
 		-Wl,-soname,x86_64.so \
 		-o "$(LIB)"
 
-package: $(LIB) module/module.prop module/sepolicy.rule module/action.sh README.md
+package: $(LIB) module/module.prop README.md
 	mkdir -p dist
-	cp module/module.prop module/sepolicy.rule module/action.sh "$(MODULE_DIR)/"
+	cp module/module.prop "$(MODULE_DIR)/"
 	cp README.md "$(MODULE_DIR)/README.md"
-	chmod 0755 "$(MODULE_DIR)/action.sh"
 	rm -f "$(ZIP)"
-	cd "$(MODULE_DIR)" && zip -r -9 "../../$(ZIP)" module.prop sepolicy.rule action.sh README.md zygisk
+	cd "$(MODULE_DIR)" && zip -r -9 "../../$(ZIP)" module.prop README.md zygisk
 
 verify: package
 	"$(READELF)" -h "$(LIB)" | grep -q "Class:.*ELF64"
