@@ -1,8 +1,8 @@
-name: Build Magisk module
+name: Build NFC mode override module
 
 on:
   push:
-    branches: [main]
+    branches: [Override]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -28,12 +28,13 @@ jobs:
 
       - name: Build and verify Magisk ZIP
         run: |
+          make clean
           make package verify NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
 
       - name: Upload Magisk module
         uses: actions/upload-artifact@v4
         with:
-          name: wsa-nfc-catcher
-          path: dist/wsa-nfc-catcher.zip
+          name: wsa-nfc-override
+          path: dist/wsa-nfc-override.zip
           if-no-files-found: error
           retention-days: 30
