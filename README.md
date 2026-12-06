@@ -27,10 +27,16 @@ All status messages use the Android logcat tag:
 WsaNfcOverride
 ```
 
-Watch the module while testing:
+From the repository root, stream the logs with:
 
 ```powershell
-.\adb logcat -s WsaNfcOverride
+.\scripts\watch-override.ps1 -AdbPath "F:\hack\new\platform-tools\adb.exe"
+```
+
+Or run ADB directly:
+
+```powershell
+.\adb logcat -v time -s WsaNfcOverride
 ```
 
 Important messages include:
@@ -63,12 +69,7 @@ The resulting ZIP is `dist/wsa-nfc-override.zip`.
 1. Ensure Zygisk is enabled in Magisk.
 2. Install `wsa-nfc-override.zip` in Magisk.
 3. Reboot WSA so Zygisk loads the module into Zygote.
-4. Start logcat on the host:
-
-   ```powershell
-   .\adb logcat -s WsaNfcOverride
-   ```
-
+4. Start the log watcher shown above.
 5. Restart NFC:
 
    ```powershell
