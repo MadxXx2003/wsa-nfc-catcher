@@ -53,7 +53,13 @@ Run the **Build Magisk module** workflow manually or push a version tag. Downloa
    pidof com.android.nfc
    ```
 
-6. Attach the device-side `lldb-server` to that PID immediately and connect host LLDB. The process is stopped before specialization, so ActivityManager may time out if it remains stopped too long. Set breakpoints before continuing the child.
+6. To minimize the startup timeout, run the included PowerShell watcher before force-stopping NFC:
+
+   ```powershell
+   .\scripts\catch-nfc.ps1 -AdbPath "F:\hack\new\platform-tools\adb.exe"
+   ```
+
+   In another PowerShell window, run `adb shell am force-stop com.android.nfc`. The watcher sees the catcher log, extracts the PID, and starts device-side `lldb-server` automatically. Then connect host LLDB with `gdb-remote 127.0.0.1:5039`. The process is stopped before specialization, so ActivityManager may time out if it remains stopped too long. Set breakpoints before continuing the child.
 7. Disarm after the investigation:
 
    ```sh
