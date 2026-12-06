@@ -17,8 +17,7 @@ constexpr char kArmFile[] = "/data/local/tmp/wsa-nfc-catcher.arm";
 
 class WsaNfcCatcher final : public zygisk::ModuleBase {
 public:
-    void onLoad(zygisk::Api *api, JNIEnv *env) override {
-        api_ = api;
+    void onLoad(zygisk::Api *, JNIEnv *env) override {
         env_ = env;
     }
 
@@ -68,7 +67,6 @@ public:
     }
 
 private:
-    zygisk::Api *api_ = nullptr;
     JNIEnv *env_ = nullptr;
 };
 
