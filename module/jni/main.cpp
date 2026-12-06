@@ -4,7 +4,6 @@
 #include <cerrno>
 #include <csignal>
 #include <cstring>
-#include <fcntl.h>
 #include <unistd.h>
 
 #include "zygisk.hpp"
@@ -13,7 +12,6 @@ namespace {
 
 constexpr char kTag[] = "WsaNfcCatcher";
 constexpr char kTargetProcess[] = "com.android.nfc";
-constexpr char kArmFile[] = "/data/local/tmp/wsa-nfc-catcher.arm";
 
 class WsaNfcCatcher final : public zygisk::ModuleBase {
 public:
@@ -37,24 +35,13 @@ public:
         if (!is_target)
             return;
 
-        // The marker is deliberately external to the module so interception can
-        // be armed/disarmed without reinstalling or rebooting the module.
-        const int arm_fd = open(kArmFile, O_RDONLY | O_CLOEXEC);
-        if (arm_fd < 0) {
-            __android_log_print(ANDROID_LOG_DEBUG, kTag,
-                                "NFC child pid=%d not intercepted (arm marker unavailable: %s)",
-                                getpid(), std::strerror(errno));
-            return;
-        }
-        close(arm_fd);
-
         const pid_t pid = getpid();
         __android_log_print(ANDROID_LOG_WARN, kTag,
-                            "CAUGHT %s pid=%d in preAppSpecialize; sending SIGSTOP before app specialization",
+                            "CAUGHT %s pid=%d in preAppSpecialize; sending SIGSTOP",
                             kTargetProcess, pid);
 
-        // The child stops itself here. Attach LLDB to this PID, set the
-        // library-load/NFA breakpoints, then continue it from LLDB.
+        // Stop every NFC process before app specialization and JNI startup.
+        // LLDB must attach and resume this PID before NFC can continue.
         if (raise(SIGSTOP) != 0) {
             __android_log_print(ANDROID_LOG_ERROR, kTag,
                                 "SIGSTOP failed for pid=%d: %s",
