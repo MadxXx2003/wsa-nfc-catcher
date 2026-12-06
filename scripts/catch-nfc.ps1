@@ -19,15 +19,15 @@ Write-Host "Waiting for WsaNfcCatcher to stop com.android.nfc."
 Write-Host "Now force-stop NFC from another PowerShell window."
 
 $pattern = 'CAUGHT\s+com\.android\.nfc\s+pid=(\d+)'
-$hit = & $AdbPath logcat -T 1 -s WsaNfcCatcher | Select-String -Pattern $pattern -List
+$hit = & $AdbPath logcat -T 1 -s WsaNfcCatcher | Where-Object { $_ -match $pattern } | Select-Object -First 1
 
 if (-not $hit) {
     throw "Logcat ended without an NFC catcher event."
 }
 
-$match = [regex]::Match($hit.Line, $pattern)
+$match = [regex]::Match([string]$hit, $pattern)
 if (-not $match.Success) {
-    throw "Could not parse the caught NFC PID from: $($hit.Line)"
+    throw "Could not parse the caught NFC PID from: $hit"
 }
 
 $targetPid = $match.Groups[1].Value
