@@ -92,6 +92,7 @@ bool isExecutableRange(uintptr_t address, size_t length) {
 
         if (permissions[2] == 'x' &&
             address >= static_cast<uintptr_t>(start) &&
+            address <= static_cast<uintptr_t>(end) &&
             length <= end - address) {
             executable = true;
             break;
