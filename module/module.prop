@@ -1,6 +1,6 @@
 id=wsa-nfc-override
-name=WSA NFC Mode Override + Routing Probe
-version=0.2.0
-versionCode=2
+name=WSA NFC Mode Override + Routing Compatibility
+version=0.3.0
+versionCode=3
 author=MadxXx2003
-description=Preserves the mode-2 partial-init override and logs read-only routing wait/notification code bytes for diagnosis.
+description=Keeps the mode-2 NFC init override and applies an exact-build-guarded WSA routing wait workaround.
