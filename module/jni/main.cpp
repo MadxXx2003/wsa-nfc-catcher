@@ -36,7 +36,6 @@ constexpr uint8_t kExpectedBuildId[] = {
     0x09, 0x70, 0x62, 0x2c, 0xc7, 0xd9, 0x40, 0x54,
     0xf6, 0xbd, 0x5d, 0x66, 0xb2, 0x2c, 0x3c, 0x00
 };
-constexpr uintptr_t kCondVarWaitPltOffset = 0x22e610;
 
 struct LibraryMappings {
     uintptr_t load_bias = 0;
@@ -358,6 +357,11 @@ bool applyRoutingClearWaitBypass(uintptr_t load_bias) {
         return false;
     }
     const uintptr_t page_size = static_cast<uintptr_t>(page_size_long);
+    if ((page_size & (page_size - 1u)) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, kTag,
+            "ROUTING-FIX refused: system page size is not a power of two");
+        return false;
+    }
 
     uintptr_t pages[2]{};
     int original_protection[2]{};
