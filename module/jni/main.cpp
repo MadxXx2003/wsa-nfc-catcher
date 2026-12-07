@@ -75,6 +75,74 @@ bool findLibraryMappings(LibraryMappings &result) {
     return result.have_load_bias && result.have_data_mapping;
 }
 
+
+bool isExecutableRange(uintptr_t address, size_t length) {
+    FILE *maps = std::fopen("/proc/self/maps", "r");
+    if (maps == nullptr)
+        return false;
+
+    bool executable = false;
+    char line[2048];
+    while (std::fgets(line, sizeof(line), maps) != nullptr) {
+        unsigned long long start = 0;
+        unsigned long long end = 0;
+        char permissions[5] = {};
+        if (std::sscanf(line, "%llx-%llx %4s", &start, &end, permissions) != 3)
+            continue;
+
+        if (permissions[2] == 'x' &&
+            address >= static_cast<uintptr_t>(start) &&
+            length <= end - address) {
+            executable = true;
+            break;
+        }
+    }
+
+    std::fclose(maps);
+    return executable;
+}
+
+// Read-only routing diagnostics. These offsets are from the analyzed WSA
+// libnfc_nci_jni.so; no code or routing state is changed by this probe.
+void logCodeBytes(uintptr_t load_bias, uintptr_t elf_offset, const char *label) {
+    constexpr size_t kBytes = 16;
+    const uintptr_t address = load_bias + elf_offset;
+    if (!isExecutableRange(address, kBytes)) {
+        __android_log_print(ANDROID_LOG_WARN, kTag,
+            "ROUTING-PROBE %s offset=0x%" PRIxPTR
+            ": not inside a readable executable mapping", label, elf_offset);
+        return;
+    }
+
+    const auto *bytes = reinterpret_cast<const volatile uint8_t *>(address);
+    char hex[kBytes * 3 + 1] = {};
+    for (size_t i = 0; i < kBytes; ++i) {
+        std::snprintf(hex + i * 3, sizeof(hex) - i * 3,
+            "%02x%s", bytes[i], i + 1 == kBytes ? "" : " ");
+    }
+
+    __android_log_print(ANDROID_LOG_INFO, kTag,
+        "ROUTING-PROBE %s offset=0x%" PRIxPTR " address=0x%" PRIxPTR
+        " bytes=%s", label, elf_offset, address, hex);
+}
+
+void logRoutingProbe(uintptr_t load_bias) {
+    logCodeBytes(load_bias, 0x139ee0, "disableRoutingToHost");
+    logCodeBytes(load_bias, 0x139fc3, "first-routing-wait-call");
+    logCodeBytes(load_bias, 0x13a082, "second-routing-wait-call");
+    logCodeBytes(load_bias, 0x13a141, "third-routing-wait-call");
+    logCodeBytes(load_bias, 0x13a200, "fourth-routing-wait-call");
+    logCodeBytes(load_bias, 0x13a2b5, "fifth-routing-wait-call");
+    logCodeBytes(load_bias, 0x137420, "nfaEeCallback");
+    logCodeBytes(load_bias, 0x1374ad, "callback-notify-24b0b4");
+    logCodeBytes(load_bias, 0x1376f4, "callback-notify-24b10c");
+    logCodeBytes(load_bias, 0x1377b4, "callback-notify-24b26c");
+    logCodeBytes(load_bias, 0x137889, "callback-notify-24b1bc");
+    logCodeBytes(load_bias, 0x1378ad, "callback-notify-24b10c-late");
+    logCodeBytes(load_bias, 0x137999, "callback-notify-24b164");
+    logCodeBytes(load_bias, 0x137a5e, "callback-notify-24b10c-final");
+}
+
 void *overrideNfcInitMode(void *) {
     const pid_t pid = getpid();
 
@@ -137,6 +205,11 @@ void *overrideNfcInitMode(void *) {
                 "SUCCESS: changed NFC partial-init default from %u to %u "
                 "at 0x%" PRIxPTR " for pid=%d",
                 kExpectedOriginalMode, kOverrideMode, target_address, pid);
+
+            // Keep the proven mode override intact, then collect read-only
+            // bytes from the routing wait/notification paths for this exact
+            // process and mapped library.
+            logRoutingProbe(mappings.load_bias);
             return nullptr;
         }
 
