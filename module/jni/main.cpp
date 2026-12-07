@@ -181,6 +181,7 @@ void *overrideNfcInitMode(void *) {
             if (current_mode == kOverrideMode) {
                 __android_log_print(ANDROID_LOG_INFO, kTag,
                     "Mode global is already %u; no write needed", kOverrideMode);
+                logRoutingProbe(mappings.load_bias);
                 return nullptr;
             }
 
