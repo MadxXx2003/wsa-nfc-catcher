@@ -2,7 +2,7 @@ name: Build NFC mode override module
 
 on:
   push:
-    branches: [Override]
+    branches: [Override, RoutingProbe]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
