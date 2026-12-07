@@ -90,7 +90,7 @@ bool isExecutableRange(uintptr_t address, size_t length) {
         if (std::sscanf(line, "%llx-%llx %4s", &start, &end, permissions) != 3)
             continue;
 
-        if (permissions[2] == 'x' &&
+        if (permissions[0] == 'r' && permissions[2] == 'x' &&
             address >= static_cast<uintptr_t>(start) &&
             address <= static_cast<uintptr_t>(end) &&
             length <= end - address) {
