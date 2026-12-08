@@ -1,8 +1,8 @@
-name: Build Magisk module
+name: Build ET Runtime Inspector
 
 on:
   push:
-    branches: [main]
+    branches: [main, et-spoofer]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
       - name: Upload Magisk module
         uses: actions/upload-artifact@v4
         with:
-          name: wsa-nfc-catcher
-          path: dist/wsa-nfc-catcher.zip
+          name: et-runtime-inspector
+          path: dist/et-runtime-inspector.zip
           if-no-files-found: error
           retention-days: 30

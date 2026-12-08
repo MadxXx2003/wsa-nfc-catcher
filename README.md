@@ -1,63 +1,60 @@
-# WSA NFC Catcher
+# ET Runtime Inspector
 
-A minimal x86_64 Zygisk module for debugging NFC startup in Windows Subsystem for Android (WSA).
+A read-only x86_64 Zygisk diagnostic module for investigating the My e& Android app in WSA.
 
-## Objective
+## Scope
 
-The module targets only the exact com.android.nfc process. It does not stop the child during preAppSpecialize(): Android must first complete app specialization and allow the process to attach to ActivityManager.
+The module targets only the exact process name `com.etisalat` and its colon-suffixed child processes (for example, `com.etisalat:remote`). It does not match other packages such as `com.etisalat.flous`.
 
-After specialization, a detached watcher thread polls /proc/self/maps for libnfc_nci_jni.so. As soon as that library appears in the NFC process mappings, the watcher logs the PID and sends the process SIGSTOP. This gives LLDB a stable process to attach to without causing ActivityManager's process-start timeout.
+After app specialization, it records:
 
-The investigation targets:
+- The process name, PID, process pointer width, kernel-reported machine, and `AT_PLATFORM`.
+- Values visible from inside the app process for selected product, build, Android version, ABI, and native-bridge system properties.
+- New `/proc/self/maps` entries for `libhoudini` and `libJNI_OPT_v105.so` during a 120-second observation window.
 
-- NFA_Partial_Init (ELF offset 0x13f760)
-- invalid-mode branch (ELF offset 0x13f844)
-
-The catcher does not rewrite the init mode. Its purpose is to let LLDB inspect the caller and actual argument.
-
-## Catch behavior
-
-- Every launch of the exact process name com.android.nfc is watched automatically.
-- The process is allowed to complete specialization and its ActivityManager attach before it is stopped.
-- The stop occurs when libnfc_nci_jni.so first appears in /proc/self/maps.
-- There is no arm marker, toggle, Magisk Action button, or marker-file SELinux policy.
-- Other process names are not stopped.
-- The watcher gives up after 120 seconds if the library is never mapped.
-- The process remains stopped until LLDB attaches and resumes it.
-
-The library mapping is an early, useful breakpoint window; it is not a guarantee that JNI_OnLoad has not begun. The target function NFA_Partial_Init is expected to be called later during NFC initialization, so set its breakpoint before continuing.
+The module only reads system properties and its own process memory map. It does not change properties, spoof a device identity or ABI, hook app functions, alter attestation, stop/kill processes, or modify other apps. It does not attempt to bypass app security or integrity checks.
 
 ## Build
 
-GitHub Actions builds the Zygisk shared library with the Android NDK (x86_64 target) and packages a Magisk module ZIP.
+GitHub Actions builds the Zygisk shared library for Android x86_64 using Android NDK 27.2.12479018 and packages a Magisk ZIP.
 
-Run the Build Magisk module workflow manually or push a version tag. Download the wsa-nfc-catcher artifact from the workflow run.
+The workflow runs on pushes to `main` and `et-spoofer`, version tags, pull requests, and manual dispatch. Download the `et-runtime-inspector` artifact from the successful workflow run.
 
-## Install and use
+To build locally:
 
-1. Install the ZIP in Magisk and ensure Zygisk is enabled.
-2. Reboot WSA so Zygisk loads the updated module into Zygote.
-3. Start the PowerShell watcher before restarting NFC:
+```sh
+make package verify NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+```
 
-   powershell
-   .\scripts\catch-nfc.ps1 -AdbPath "F:\hack\new\platform-tools\adb.exe"
+## Install and collect logs
 
-4. In another PowerShell window, restart NFC:
+1. Install `et-runtime-inspector.zip` in Magisk and ensure Zygisk is enabled.
+2. Reboot WSA so Zygisk loads the module into Zygote.
+3. Clear old entries and start a filtered log capture in PowerShell:
 
-   .\adb shell am force-stop com.android.nfc
+   ```powershell
+   .\adb logcat -c
+   .\adb logcat -v threadtime -s EtRuntimeInspector
+   ```
 
-5. The module logs CAUGHT com.android.nfc pid=<PID> after the NFC JNI library is mapped. The watcher extracts the PID and starts device-side lldb-server automatically.
-6. Connect host LLDB:
+4. Launch My e& normally. The module logs a startup snapshot and then watches relevant native-library mappings for up to 120 seconds.
 
-   gdb-remote 127.0.0.1:5039
+You can save a capture from PowerShell with:
 
-   Recalculate the library load bias from the current PID's /proc/<PID>/maps, set the required breakpoints, then continue the process.
+```powershell
+.\adb logcat -d -v threadtime -s EtRuntimeInspector |
+    Out-File -Encoding utf8 .\et-runtime-inspector.log
+```
 
-The watcher should be active before every NFC restart. Since catching is unconditional, restarting NFC while the watcher/debugger is not ready will still stop the new process.
+## Log interpretation
+
+- `START` marks the target process and reports whether it is a 32-bit or 64-bit process.
+- `property` entries show the values exposed inside that process, not necessarily every system-wide property.
+- `native_mapping` entries are raw mapping lines for Houdini and the target JNI library. Multiple entries may describe different segments of one ELF mapping.
+- `MAP_WATCH_END` marks the end of the 120-second observation window.
 
 ## Compatibility
 
 - Magisk with Zygisk enabled
-- Android app process ABI: x86_64
-- WSA NFC process name: com.android.nfc
-- NFC JNI library: libnfc_nci_jni.so
+- WSA Android x86_64 image
+- My e& package: `com.etisalat`

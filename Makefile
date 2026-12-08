@@ -8,7 +8,7 @@ READELF := $(TOOLCHAIN)/llvm-readelf
 
 MODULE_DIR := build/module
 LIB := $(MODULE_DIR)/zygisk/x86_64.so
-ZIP := dist/wsa-nfc-catcher.zip
+ZIP := dist/et-runtime-inspector.zip
 
 .PHONY: all package verify clean
 

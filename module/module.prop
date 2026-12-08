@@ -1,6 +1,6 @@
-id=wsa-nfc-catcher
-name=WSA NFC Catcher
-version=0.3.0
-versionCode=3
+id=et-runtime-inspector
+name=ET Runtime Inspector
+version=0.1.0
+versionCode=1
 author=MadxXx2003
-description=Automatically stops com.android.nfc after its NFC JNI library is mapped for LLDB debugging.
+description=Read-only runtime property and native-library diagnostics for com.etisalat.
